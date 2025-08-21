@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Trắc Nghiệm Toán 10</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            width: 100%;
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            position: relative;
+        }
+        .correct-choice {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .wrong-choice {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        .button-selected {
+            border: 2px solid #2563eb;
+        }
+        .feedback-item.correct .text {
+            color: #10b981;
+        }
+        .feedback-item.wrong .text {
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div id="game-container" class="container text-center transition-all duration-300">
+        <h1 class="text-4xl font-bold mb-4 text-gray-800">Quiz Toán 10</h1>
+        <div id="quiz-box" class="bg-blue-50 p-6 rounded-2xl shadow-inner mb-6 transition-all duration-300">
+            <p id="question-text" class="text-lg font-bold mb-4 text-gray-700">Câu hỏi sẽ hiện ở đây.</p>
+            <div id="sub-questions-container" class="space-y-4">
+                <!-- Sub-questions will be generated here -->
+            </div>
+            <button id="submit-btn" class="mt-6 w-full bg-blue-500 text-white font-bold py-3 px-6 rounded-full shadow-lg transition-all duration-300 hover:bg-blue-600">
+                Xác nhận
+            </button>
+            <p id="question-counter" class="mt-4 text-sm text-gray-500">Câu 0/5</p>
+        </div>
+
+        <!-- Màn hình kết quả -->
+        <div id="results-screen" class="hidden transition-all duration-300">
+            <h2 class="text-3xl font-bold mb-4 text-gray-800">Kết quả của bạn</h2>
+            <p class="text-xl font-semibold mb-4 text-gray-700">Bạn đã trả lời đúng <span id="correct-count" class="text-blue-600 font-bold">0</span>/20 ý.</p>
+            <div id="summary-list" class="space-y-4 text-left"></div>
+            <button id="restart-btn" class="mt-8 bg-purple-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 hover:bg-purple-700">
+                Chơi lại
+            </button>
+        </div>
+    </div>
+
+    <!-- Âm thanh -->
+    <audio id="correct-sound" src="https://www.learningcontainer.com/wp-content/uploads/2020/02/Kalimba.mp3" preload="auto"></audio>
+    <audio id="wrong-sound" src="https://www.learningcontainer.com/wp-content/uploads/2020/02/Ambient-music.mp3" preload="auto"></audio>
+
+    <script>
+        // Mảng các câu hỏi, mỗi câu có 4 ý nhỏ
+        const questions = [
+            {
+                question: "Cho mệnh đề P: 'Tổng của hai số tự nhiên là một số chẵn'. Hãy xác định tính đúng, sai của các ý sau:",
+                subQuestions: [
+                    {
+                        text: "Nếu hai số đó cùng chẵn thì P đúng.",
+                        answer: true,
+                        explanation: "Nếu hai số cùng chẵn, tổng của chúng là chẵn. Ví dụ: 2+4=6."
+                    },
+                    {
+                        text: "Nếu hai số đó cùng lẻ thì P đúng.",
+                        answer: true,
+                        explanation: "Nếu hai số cùng lẻ, tổng của chúng là chẵn. Ví dụ: 3+5=8. (2k+1) + (2m+1) = 2(k+m+1), là số chẵn."
+                    },
+                    {
+                        text: "Nếu một số chẵn và một số lẻ thì P đúng.",
+                        answer: false,
+                        explanation: "Nếu một số chẵn và một số lẻ, tổng của chúng là lẻ. Ví dụ: 2+3=5. Một số chẵn cộng một số lẻ luôn cho kết quả là một số lẻ."
+                    },
+                    {
+                        text: "P là mệnh đề sai.",
+                        answer: false,
+                        explanation: "P là mệnh đề chưa xác định được tính đúng/sai nếu không biết hai số đó là chẵn hay lẻ."
+                    }
+                ]
+            },
+            {
+                question: "Cho tập hợp A = {x thuộc N | x^2 < 10}. Hãy xác định tính đúng, sai của các ý sau:",
+                subQuestions: [
+                    {
+                        text: "Tập hợp A = {1, 2, 3}.",
+                        answer: false,
+                        explanation: "Tập hợp A bao gồm các số tự nhiên có bình phương nhỏ hơn 10. Đó là: {0, 1, 2, 3}. Do đó ý này sai."
+                    },
+                    {
+                        text: "Số 2 thuộc A.",
+                        answer: true,
+                        explanation: "Số 2 là số tự nhiên và 2^2=4 < 10, nên 2 thuộc A."
+                    },
+                    {
+                        text: "Tập hợp {1, 3} là tập con của A.",
+                        answer: true,
+                        explanation: "Cả 1 và 3 đều thuộc A (1^2=1, 3^2=9), nên {1, 3} là tập con của A."
+                    },
+                    {
+                        text: "Tập hợp A có 3 phần tử.",
+                        answer: false,
+                        explanation: "Tập hợp A có 4 phần tử: {0, 1, 2, 3}. Do đó ý này sai."
+                    }
+                ]
+            },
+            {
+                question: "Cho các tập hợp A = (-2; 4) và B = [1; 6]. Hãy xác định tính đúng, sai của các ý sau:",
+                subQuestions: [
+                    {
+                        text: "Tập hợp A hợp B = (-2; 6].",
+                        answer: true,
+                        explanation: "Hợp của hai tập hợp là lấy tất cả các phần tử. (-2; 4) hợp [1; 6] = (-2; 6]. Ý này đúng."
+                    },
+                    {
+                        text: "Tập hợp A giao B = [1; 4).",
+                        answer: true,
+                        explanation: "Giao của hai tập hợp là phần tử chung. (-2; 4) giao [1; 6] = [1; 4). Ý này đúng."
+                    },
+                    {
+                        text: "Tập hợp A hiệu B = (-2; 1).",
+                        answer: true,
+                        explanation: "Hiệu A hiệu B là các phần tử thuộc A nhưng không thuộc B. Kết quả là (-2; 1). Ý này đúng."
+                    },
+                    {
+                        text: "Tập hợp B hiệu A = [4; 6].",
+                        answer: false,
+                        explanation: "Hiệu B hiệu A là các phần tử thuộc B nhưng không thuộc A. Kết quả là [4; 6]. Do đó ý này sai."
+                    }
+                ]
+            },
+            {
+                question: "Mệnh đề nào sau đây là mệnh đề sai?",
+                subQuestions: [
+                    {
+                        text: "Có ít nhất một số thực x thỏa mãn x^2 + 1 = 0.",
+                        answer: false,
+                        explanation: "Phương trình x^2 + 1 = 0 không có nghiệm thực. x^2 >= 0 nên x^2+1 >= 1. Do đó ý này là một mệnh đề sai."
+                    },
+                    {
+                        text: "Mọi số nguyên đều là số hữu tỉ.",
+                        answer: true,
+                        explanation: "Mọi số nguyên n đều có thể viết dưới dạng phân số n/1. Do đó, mọi số nguyên đều là số hữu tỉ."
+                    },
+                    {
+                        text: "Mệnh đề P kéo theo Q và Q kéo theo P tương đương nhau.",
+                        answer: false,
+                        explanation: "Mệnh đề kéo theo và mệnh đề đảo không tương đương. Ví dụ, nếu trời mưa thì đường ướt (đúng), nhưng nếu đường ướt thì trời không nhất thiết phải mưa."
+                    },
+                    {
+                        text: "Tập hợp {x thuộc Z | x^2 - 4 = 0} là tập hợp rỗng.",
+                        answer: false,
+                        explanation: "Phương trình x^2 - 4 = 0 có nghiệm x=2 và x=-2. Cả hai nghiệm đều là số nguyên. Vậy tập hợp này không rỗng."
+                    }
+                ]
+            },
+            {
+                question: "Cho mệnh đề 'Nếu một tứ giác là hình vuông thì nó là hình chữ nhật'. Hãy xác định tính đúng, sai của các ý sau:",
+                subQuestions: [
+                    {
+                        text: "Đây là một mệnh đề đúng.",
+                        answer: true,
+                        explanation: "Mọi hình vuông đều là hình chữ nhật (vì có 4 góc vuông). Ý này đúng."
+                    },
+                    {
+                        text: "Mệnh đề đảo là 'Nếu một tứ giác là hình chữ nhật thì nó là hình vuông'.",
+                        answer: true,
+                        explanation: "Mệnh đề đảo của 'Nếu P thì Q' là 'Nếu Q thì P'. Ý này đúng."
+                    },
+                    {
+                        text: "Mệnh đề đảo là mệnh đề đúng.",
+                        answer: false,
+                        explanation: "Mệnh đề đảo sai. Ví dụ, một hình chữ nhật có cạnh dài và cạnh ngắn khác nhau không phải là hình vuông."
+                    },
+                    {
+                        text: "Mệnh đề phủ định là 'Nếu một tứ giác không phải hình vuông thì nó không phải hình chữ nhật'.",
+                        answer: false,
+                        explanation: "Mệnh đề phủ định của 'Nếu P thì Q' là 'P và không Q'. Phủ định của mệnh đề ban đầu là 'Một tứ giác là hình vuông và không phải là hình chữ nhật'."
+                    }
+                ]
+            }
+        ];
+
+        let currentQuestions = [];
+        let score = 0;
+        let currentQuestionIndex = 0;
+        let answeredQuestions = [];
+
+        const questionText = document.getElementById('question-text');
+        const subQuestionsContainer = document.getElementById('sub-questions-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const questionCounter = document.getElementById('question-counter');
+        const quizBox = document.getElementById('quiz-box');
+        const resultsScreen = document.getElementById('results-screen');
+        const correctCount = document.getElementById('correct-count');
+        const summaryList = document.getElementById('summary-list');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const correctSound = document.getElementById('correct-sound');
+        const wrongSound = document.getElementById('wrong-sound');
+
+        // Bắt đầu trò chơi
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            answeredQuestions = [];
+            currentQuestions = getRandomQuestions(questions, 5);
+            
+            quizBox.classList.remove('hidden');
+            resultsScreen.classList.add('hidden');
+            
+            loadQuestion();
+        }
+
+        // Lấy ngẫu nhiên các câu hỏi
+        function getRandomQuestions(arr, num) {
+            const shuffled = [...arr].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, num);
+        }
+
+        // Tải câu hỏi và các ý
+        function loadQuestion() {
+            if (currentQuestionIndex < currentQuestions.length) {
+                const q = currentQuestions[currentQuestionIndex];
+                questionText.innerHTML = q.question;
+                questionCounter.textContent = `Câu ${currentQuestionIndex + 1}/${currentQuestions.length}`;
+                
+                subQuestionsContainer.innerHTML = '';
+                q.subQuestions.forEach((sub, index) => {
+                    const idPrefix = `q${currentQuestionIndex}-s${index}`;
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center space-x-2 p-3 rounded-lg bg-white shadow-sm';
+                    item.innerHTML = `
+                        <span class="font-bold w-6 text-left">${String.fromCharCode(65 + index)}.</span>
+                        <span class="text-sm font-medium flex-grow text-left">${sub.text}</span>
+                        <button class="choice-btn text-xs font-bold py-1 px-3 rounded-full transition-colors duration-200" data-index="${index}" data-choice="true">Đúng</button>
+                        <button class="choice-btn text-xs font-bold py-1 px-3 rounded-full transition-colors duration-200" data-index="${index}" data-choice="false">Sai</button>
+                    `;
+                    subQuestionsContainer.appendChild(item);
+                });
+                
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('bg-gray-400');
+                submitBtn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            } else {
+                showResults();
+            }
+        }
+
+        // Xử lý khi chọn Đúng/Sai
+        subQuestionsContainer.addEventListener('click', (event) => {
+            if (event.target.classList.contains('choice-btn')) {
+                const button = event.target;
+                const index = button.dataset.index;
+                const choice = button.dataset.choice;
+                const row = button.closest('.flex');
+
+                row.querySelectorAll('.choice-btn').forEach(btn => btn.classList.remove('button-selected'));
+                button.classList.add('button-selected');
+                
+                // Lưu lựa chọn của người dùng
+                if (!currentQuestions[currentQuestionIndex].userAnswers) {
+                    currentQuestions[currentQuestionIndex].userAnswers = {};
+                }
+                currentQuestions[currentQuestionIndex].userAnswers[index] = choice === 'true';
+            }
+        });
+
+        // Xử lý khi xác nhận câu trả lời
+        submitBtn.addEventListener('click', () => {
+            const q = currentQuestions[currentQuestionIndex];
+            const userAnswers = q.userAnswers || {};
+            let correctCountForQuestion = 0;
+
+            subQuestionsContainer.innerHTML = ''; // Xóa nội dung cũ
+            
+            q.subQuestions.forEach((sub, index) => {
+                const userAnswer = userAnswers[index];
+                const isCorrect = (userAnswer === sub.answer);
+
+                const item = document.createElement('div');
+                item.className = `feedback-item flex flex-col p-4 rounded-xl shadow-sm space-y-2 ${isCorrect ? 'correct-choice' : 'wrong-choice'}`;
+                
+                item.innerHTML = `
+                    <p class="font-bold text-gray-800">
+                        ${String.fromCharCode(65 + index)}. ${sub.text}
+                    </p>
+                    <p class="text-sm font-medium text-left">
+                        Bạn đã chọn: <span class="text">${userAnswer ? 'Đúng' : 'Sai'}</span>. 
+                        Đáp án đúng là: <span class="text">${sub.answer ? 'Đúng' : 'Sai'}</span>
+                    </p>
+                    <p class="text-sm font-light italic text-left">
+                        Giải thích: ${sub.explanation}
+                    </p>
+                `;
+                
+                subQuestionsContainer.appendChild(item);
+
+                if (isCorrect) {
+                    correctCountForQuestion++;
+                }
+            });
+
+            // Phát âm thanh
+            let soundPromise;
+            if (correctCountForQuestion >= 2) {
+                soundPromise = correctSound.play();
+            } else {
+                soundPromise = wrongSound.play();
+            }
+
+            if (soundPromise !== undefined) {
+                soundPromise.catch(error => {
+                    console.log("Âm thanh không thể phát tự động:", error);
+                });
+            }
+            
+            score += correctCountForQuestion;
+            answeredQuestions.push({
+                question: q.question,
+                subQuestions: q.subQuestions,
+                userAnswers: userAnswers
+            });
+            
+            submitBtn.disabled = true;
+            submitBtn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+            submitBtn.classList.add('bg-gray-400');
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, 6000); // 6 giây để người dùng xem giải thích
+        });
+
+        // Hiển thị kết quả cuối cùng
+        function showResults() {
+            quizBox.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            correctCount.textContent = score;
+            summaryList.innerHTML = '';
+            
+            answeredQuestions.forEach((q, qIndex) => {
+                const questionSummary = document.createElement('div');
+                questionSummary.className = `p-4 rounded-xl shadow-sm bg-gray-50`;
+                questionSummary.innerHTML = `<h3 class="font-bold text-lg mb-2 text-gray-800">Câu ${qIndex + 1}: ${q.question}</h3>`;
+
+                q.subQuestions.forEach((sub, subIndex) => {
+                    const userAnswer = q.userAnswers[subIndex];
+                    const isCorrect = (userAnswer === sub.answer);
+                    const subItem = document.createElement('div');
+                    subItem.className = `p-3 rounded-lg my-2 ${isCorrect ? 'bg-green-100' : 'bg-red-100'}`;
+                    subItem.innerHTML = `
+                        <p class="font-medium text-gray-700">${String.fromCharCode(65 + subIndex)}. ${sub.text}</p>
+                        <p class="text-xs mt-1">Bạn chọn: <span class="font-bold">${userAnswer ? 'Đúng' : 'Sai'}</span>. Đáp án đúng: <span class="font-bold">${sub.answer ? 'Đúng' : 'Sai'}</span></p>
+                    `;
+                    questionSummary.appendChild(subItem);
+                });
+                
+                summaryList.appendChild(questionSummary);
+            });
+        }
+
+        // Gắn sự kiện cho nút chơi lại
+        restartBtn.addEventListener('click', startGame);
+
+        // Bắt đầu trò chơi khi tải trang
+        startGame();
+
+    </script>
+</body>
+</html>
